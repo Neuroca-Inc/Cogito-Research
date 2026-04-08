@@ -13,6 +13,7 @@ class AgentProfile:
     name: str
     role: str
     system_prompt: str
+    provider: str | None = None
 
 
 @dataclass(frozen=True)

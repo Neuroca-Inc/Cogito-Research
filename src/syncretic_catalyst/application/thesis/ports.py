@@ -10,7 +10,14 @@ from ...domain import AgentProfile, ResearchPaper
 class ContentGenerator(Protocol):
     """Generates content for a research agent."""
 
-    def generate(self, *, system_prompt: str, user_prompt: str, max_tokens: int) -> str:
+    def generate(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int,
+        provider: str | None = None,
+    ) -> str:
         """Return generated content for the provided prompts."""
 
 

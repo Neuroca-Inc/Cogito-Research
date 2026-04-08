@@ -44,7 +44,7 @@ from ...application.preflight.ports import (
     QueryBuilderGateway,
 )
 from ...domain.preflight import ExtractedPoint, ExtractionResult, QueryPlan
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 from ...providers import openai_client
 from ..timeouts import TimeoutConfig, get_timeout_config, operation_timeout
 

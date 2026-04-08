@@ -11,7 +11,7 @@ import json
 from typing import Dict, List, Any, Optional, Tuple
 
 # Import provider factory for LLM clients
-from .providers import call_with_retry
+from ..providers import call_with_retry
 from .prompt_texts import JUDGE_SUMMARY_PROMPT, PEER_REVIEW_ENHANCEMENT
 
 logger = logging.getLogger(__name__)

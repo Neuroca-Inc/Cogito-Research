@@ -18,7 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
 
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 
 
 def extract_latex_args(args: argparse.Namespace) -> Optional[argparse.Namespace]:

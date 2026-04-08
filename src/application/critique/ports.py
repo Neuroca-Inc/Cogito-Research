@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Protocol
 
-from ...pipeline_input import PipelineInput, PipelineInputError
+from ...critique_module.pipeline_input import PipelineInput, PipelineInputError
 from .requests import DirectoryInputRequest, FileInputRequest
 
 

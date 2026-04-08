@@ -10,7 +10,7 @@ import logging
 from typing import Dict, List, Any, Optional, Set, Tuple
 
 # Import the modular implementation
-from .arxiv.arxiv_reference_service import ArxivReferenceService
+from ..arxiv.arxiv_reference_service import ArxivReferenceService
 
 # Set up logging
 logger = logging.getLogger(__name__)

@@ -62,7 +62,14 @@ class AIOrchestrator:
             
         logger.info(f"Using {self.provider} as the LLM provider")
 
-    def call_llm(self, system_prompt: str, user_prompt: str, max_tokens: int = 8192, step_number: int = 0) -> str:
+    def call_llm(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 8192,
+        step_number: int = 0,
+        provider: Optional[str] = None,
+    ) -> str:
         """
         Call the LLM with system and user prompts.
         
@@ -82,30 +89,34 @@ class AIOrchestrator:
             {"role": "user", "content": user_prompt}
         ]
         
+        selected_provider = (provider or self.provider).lower()
+        if selected_provider in {"claude", "claude37sonnet"}:
+            selected_provider = "anthropic"
+
         # Call the appropriate provider based on the selected provider
-        if self.provider == "anthropic":
+        if selected_provider == "anthropic":
             return anthropic_client.run_anthropic_client(
                 messages=messages,
                 max_tokens=max_tokens,
                 enable_thinking=False
             )
-        elif self.provider == "deepseek":
+        elif selected_provider == "deepseek":
             return deepseek_client.run_deepseek_client(
                 messages=messages,
                 max_tokens=max_tokens
             )
-        elif self.provider == "openai":
+        elif selected_provider == "openai":
             return openai_client.run_openai_client(
                 messages=messages,
                 max_tokens=max_tokens
             )
-        elif self.provider == "gemini":
+        elif selected_provider == "gemini":
             return gemini_client.run_gemini_client(
                 messages=messages,
                 max_tokens=max_tokens
             )
         else:
             # This should never happen due to the initialization checks
-            error_msg = f"Unknown provider: {self.provider}"
+            error_msg = f"Unknown provider: {selected_provider}"
             logger.error(error_msg)
             return error_msg

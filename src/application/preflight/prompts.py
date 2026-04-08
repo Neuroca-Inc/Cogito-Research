@@ -23,7 +23,7 @@ from typing import Mapping, Optional
 import textwrap
 
 from ...domain.preflight import ExtractionResult
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 
 
 @dataclass(frozen=True)

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Mapping, Optional
 
 from ...domain.preflight import ExtractionResult, QueryPlan
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 from .ports import PointExtractorGateway, QueryBuilderGateway
 
 

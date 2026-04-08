@@ -229,8 +229,12 @@ def _call_anthropic_with_retry(
 
     model_name = _coerce_str(
         provider_cfg.get("model") or provider_cfg.get("model_name"),
-        "claude-3-7-sonnet-20250219",
+        model_config.get_anthropic_config().get("model")
+        or model_config.get_anthropic_config().get("model_name")
+        or "",
     )
+    if not model_name:
+        raise ProviderError("Anthropic model is not configured in config.json.")
     max_tokens = _coerce_int(provider_cfg.get("max_tokens"), 20000)
     temperature = _coerce_float(provider_cfg.get("temperature"), 0.2)
     enable_thinking = bool(provider_cfg.get("enable_thinking", False))

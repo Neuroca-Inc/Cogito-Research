@@ -11,10 +11,18 @@ class OrchestratorContentGenerator:
         self._orchestrator = orchestrator
         self._default_max_tokens = default_max_tokens
 
-    def generate(self, *, system_prompt: str, user_prompt: str, max_tokens: int) -> str:
+    def generate(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int,
+        provider: str | None = None,
+    ) -> str:
         requested_tokens = max_tokens or self._default_max_tokens
         return self._orchestrator.call_llm(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             max_tokens=requested_tokens,
+            provider=provider,
         )

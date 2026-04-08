@@ -72,7 +72,9 @@ def get_gemini_model(config: Dict[str, Any]):
         gemini_config.update(config.get('api', {}).get('gemini', {}))
     
     api_key = config.get('api', {}).get('resolved_key') or os.environ.get("GEMINI_API_KEY")
-    model_name = gemini_config.get('model_name', 'gemini-2.5-pro-exp-03-25')
+    model_name = gemini_config.get('model_name')
+    if not model_name:
+        raise ApiCallError("Gemini model is not configured in config.json")
     if _gemini_model is not None and _gemini_model_name == model_name:
         return _gemini_model
     configure_client(api_key)
@@ -266,7 +268,9 @@ def run_gemini_client(
         gemini_config = get_gemini_config()
         
         # Use provided values or get from config
-        model = model_name or gemini_config.get('model_name', 'gemini-2.5-pro-exp-03-25')
+        model = model_name or gemini_config.get('model_name')
+        if not model:
+            raise ApiCallError("Gemini model is not configured in config.json")
         max_output_tokens = max_tokens or gemini_config.get('max_output_tokens', 8192)
         temp = temperature if temperature is not None else gemini_config.get('temperature', 0.6)
         

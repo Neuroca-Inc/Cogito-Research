@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import List
 
 from ..domain import FrameworkStep
-from ...prompt_texts import (
+from ...critique_module.prompt_texts import (
     BREAKTHROUGH_STEP_1_SYSTEM_PROMPT,
     BREAKTHROUGH_STEP_1_USER_PROMPT_TEMPLATE,
     BREAKTHROUGH_STEP_2_SYSTEM_PROMPT,

@@ -14,7 +14,7 @@ from typing import Dict, List, Any, Optional
 
 from .prompt_texts import CONTENT_EXTRACTION_PROMPT
 
-from .providers import call_with_retry
+from ..providers import call_with_retry
 from .arxiv_reference_service import ArxivReferenceService
 
 logger = logging.getLogger(__name__)

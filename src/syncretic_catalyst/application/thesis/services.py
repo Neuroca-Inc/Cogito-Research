@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Sequence
@@ -13,7 +14,7 @@ from ...domain import (
     ThesisResearchResult,
     DEFAULT_AGENT_PROFILES,
 )
-from ...prompt_texts import (
+from ...critique_module.prompt_texts import (
     THESIS_AGENT_ADDITIONAL_CONTEXT_TEMPLATE,
     THESIS_AGENT_USER_PROMPT_TEMPLATE,
 )
@@ -40,6 +41,7 @@ class _ResearchAgentRunner:
             system_prompt=self.profile.system_prompt,
             user_prompt=user_prompt,
             max_tokens=self.max_tokens,
+            provider=self.profile.provider,
         )
 
     def _build_user_prompt(
@@ -95,6 +97,7 @@ class ThesisBuilderService:
         clock: Clock,
         agent_profiles: Sequence[AgentProfile] | None = None,
         max_tokens: int = 4000,
+        max_parallel_calls: int = 3,
     ) -> None:
         self._reference_service = reference_service
         self._output_repository = output_repository
@@ -105,6 +108,7 @@ class ThesisBuilderService:
             for profile in profiles
         }
         self._synthesis_agent_name = "SynthesisArbitrator"
+        self._max_parallel_calls = max(1, int(max_parallel_calls))
 
     def build_thesis(
         self, concept: str, *, max_papers: int = 50
@@ -115,20 +119,9 @@ class ThesisBuilderService:
         papers = self._collect_papers(concept, max_papers)
         self._output_repository.persist_papers(research_id, papers)
 
-        agent_outputs: list[AgentOutput] = []
-        context_fragments: list[str] = []
-
-        for name, agent in self._agents.items():
-            if name == self._synthesis_agent_name:
-                continue
-            content = agent.run(concept=concept, papers=papers, context=None)
-            agent_outputs.append(AgentOutput(agent.profile, content))
-            context_fragments.append(
-                f"=== {agent.profile.name}: {agent.profile.role} ===\n\n{content}\n"
-            )
-            self._output_repository.persist_agent_output(
-                research_id, agent.profile, content
-            )
+        agent_outputs, context_fragments = asyncio.run(
+            self._run_parallel_agent_round(concept=concept, papers=papers, research_id=research_id)
+        )
 
         synthesis_runner = self._agents.get(self._synthesis_agent_name)
         synthesis = None
@@ -159,6 +152,36 @@ class ThesisBuilderService:
             agent_outputs=agent_outputs,
             thesis=synthesis,
         )
+
+    async def _run_parallel_agent_round(
+        self,
+        *,
+        concept: str,
+        papers: Sequence[ResearchPaper],
+        research_id: str,
+    ) -> tuple[list[AgentOutput], list[str]]:
+        semaphore = asyncio.Semaphore(self._max_parallel_calls)
+        runners = [
+            agent for name, agent in self._agents.items() if name != self._synthesis_agent_name
+        ]
+
+        async def _execute(agent: _ResearchAgentRunner) -> AgentOutput:
+            async with semaphore:
+                content = await asyncio.to_thread(
+                    agent.run,
+                    concept=concept,
+                    papers=papers,
+                    context=None,
+                )
+            self._output_repository.persist_agent_output(research_id, agent.profile, content)
+            return AgentOutput(agent.profile, content)
+
+        outputs = await asyncio.gather(*[_execute(agent) for agent in runners])
+        context_fragments = [
+            f"=== {output.agent.name}: {output.agent.role} ===\n\n{output.content}\n"
+            for output in outputs
+        ]
+        return list(outputs), context_fragments
 
     def _collect_papers(self, concept: str, max_papers: int) -> Sequence[ResearchPaper]:
         primary_quota = max(1, max_papers // 2)

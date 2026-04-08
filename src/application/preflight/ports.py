@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Mapping, Optional, Protocol
 
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 from ...domain.preflight import ExtractionResult, QueryPlan
 
 

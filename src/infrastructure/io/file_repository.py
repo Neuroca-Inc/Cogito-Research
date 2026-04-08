@@ -19,7 +19,7 @@ import hashlib
 from dataclasses import dataclass
 from ...application.critique.ports import ContentRepository, ContentRepositoryFactory
 from ...application.critique.requests import DirectoryInputRequest, FileInputRequest
-from ...pipeline_input import (
+from ...critique_module.pipeline_input import (
     AggregatedContentMetadata,
     EmptyPipelineInputError,
     FileSegmentMetadata,

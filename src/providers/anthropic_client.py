@@ -46,7 +46,7 @@ def configure_client(api_key: Optional[str] = None) -> anthropic.Anthropic:
 
 def generate_content(
     messages: List[Dict[str, str]], 
-    model_name: str = "claude-3-7-sonnet-20250219",
+    model_name: Optional[str] = None,
     max_tokens: int = 20000,
     temperature: float = 0.2,
     enable_thinking: bool = True,
@@ -72,6 +72,14 @@ def generate_content(
         AnthropicClientError: For any errors during API call
     """
     try:
+        anthropic_config = get_anthropic_config()
+        resolved_model = (
+            model_name
+            or anthropic_config.get("model")
+            or anthropic_config.get("model_name")
+        )
+        if not resolved_model:
+            raise AnthropicClientError("Anthropic model is not configured in config.json")
         logger.debug(f"Anthropic client - Running with enable_thinking={enable_thinking}, temperature={temperature}")
         
         # Get the client
@@ -92,7 +100,7 @@ def generate_content(
                 
         # Create the request parameters
         params = {
-            "model": model_name,
+            "model": resolved_model,
             "messages": filtered_messages,
             "max_tokens": max_tokens,
             "temperature": actual_temperature,
@@ -187,7 +195,7 @@ def generate_content(
 
 def run_anthropic_client(
     messages: List[Dict[str, str]],
-    model_name: str = "claude-3-7-sonnet-20250219",
+    model_name: Optional[str] = None,
     max_tokens: int = 20000,
     temperature: float = 0.2,
     enable_thinking: bool = False
