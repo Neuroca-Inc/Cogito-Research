@@ -18,6 +18,9 @@
       "retries": 3,
       "temperature": 0.2,
       "max_tokens": 30000
+    },
+    "anthropic": {
+      "model": "claude-sonnet-4-20250514"
     }
   },
   "preflight": {
@@ -44,11 +47,31 @@
     }
   },
   "reasoning_tree": {
-    "max_depth": 1,
-    "confidence_threshold": 0.3
+    "max_depth": 3,
+    "confidence_threshold": 0.7
   },
   "council_orchestrator": {
-    "synthesis_confidence_threshold": 0.4
+    "synthesis_confidence_threshold": 0.7,
+    "agent_profiles": {
+      "AristotleAgent": {
+        "provider": "openai"
+      },
+      "DescartesAgent": {
+        "provider": "anthropic"
+      },
+      "KantAgent": {
+        "provider": "gemini"
+      },
+      "LeibnizAgent": {
+        "provider": "openai"
+      },
+      "PopperAgent": {
+        "provider": "anthropic"
+      },
+      "RussellAgent": {
+        "provider": "gemini"
+      }
+    }
   },
   "critique": {
     "directory_input": {
@@ -109,5 +132,8 @@
       "search_engine": "duckduckgo",
       "use_fallback": true
     }
+  },
+  "concurrency": {
+    "max_parallel_calls": 3
   }
 }

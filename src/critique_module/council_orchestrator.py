@@ -8,6 +8,8 @@ Runs agents sequentially and distributes content points among critics.
 """
 import logging
 import random
+import asyncio
+from copy import deepcopy
 from typing import Dict, List, Any, Type, Optional, Union, Mapping
 
 # Import agent implementations
@@ -23,9 +25,9 @@ from .reasoning_agent import (
 )
 from .content_assessor import ContentAssessor
 from .pipeline_input import PipelineInput, ensure_pipeline_input
-from .council.logging import setup_agent_logger
-from .council.adjustments import apply_self_critique_feedback, apply_arbitration_adjustments
-from .council.synthesis import collect_significant_points
+from ..council.logging import setup_agent_logger
+from ..council.adjustments import apply_self_critique_feedback, apply_arbitration_adjustments
+from ..council.synthesis import collect_significant_points
 
 # Define agent types
 PHILOSOPHER_AGENT_CLASSES: List[Type[ReasoningAgent]] = [
@@ -36,6 +38,50 @@ SCIENTIFIC_AGENT_CLASSES: List[Type[ReasoningAgent]] = [
     SystemsAnalystAgent, FirstPrinciplesAnalystAgent, BoundaryConditionAnalystAgent,
     OptimizationAnalystAgent, EmpiricalValidationAnalystAgent, LogicalStructureAnalystAgent
 ]
+
+
+def _resolve_max_parallel_calls(config: Mapping[str, Any]) -> int:
+    concurrency = config.get("concurrency", {}) if isinstance(config, Mapping) else {}
+    if not isinstance(concurrency, Mapping):
+        return 3
+    try:
+        value = int(concurrency.get("max_parallel_calls", 3))
+    except (TypeError, ValueError):
+        return 3
+    return max(1, value)
+
+
+def _resolve_agent_provider(
+    config: Mapping[str, Any],
+    *,
+    agent_class_name: str,
+    agent_style: str,
+) -> Optional[str]:
+    orchestrator_cfg = config.get("council_orchestrator", {}) if isinstance(config, Mapping) else {}
+    if not isinstance(orchestrator_cfg, Mapping):
+        return None
+    profiles = orchestrator_cfg.get("agent_profiles", {})
+    if not isinstance(profiles, Mapping):
+        return None
+    for key in (agent_class_name, agent_style):
+        profile = profiles.get(key)
+        if isinstance(profile, Mapping):
+            provider = profile.get("provider")
+            if isinstance(provider, str) and provider.strip():
+                return provider.strip().lower()
+    return None
+
+
+def _build_agent_config(base_config: Mapping[str, Any], provider: Optional[str]) -> Dict[str, Any]:
+    if not provider:
+        return deepcopy(dict(base_config))
+    config = deepcopy(dict(base_config))
+    api_cfg = config.setdefault("api", {})
+    if not isinstance(api_cfg, dict):
+        api_cfg = {}
+        config["api"] = api_cfg
+    api_cfg["primary_provider"] = provider
+    return config
 
 # Synchronous version
 def run_critique_council(
@@ -154,28 +200,53 @@ def run_critique_council(
         reasoning_agents.append(agent)
     total_agents = len(reasoning_agents)
 
-    # 2. Initial Critique Round (Agents run sequentially with their assigned points)
+    max_parallel_calls = _resolve_max_parallel_calls(config)
+    semaphore = asyncio.Semaphore(max_parallel_calls)
+
+    # 2. Initial Critique Round (Agents run concurrently with a semaphore limit)
     root_logger.info(
-        "event=critique_round phase=start round=initial mode=%s agents=%d",
+        "event=critique_round phase=start round=initial mode=%s agents=%d max_parallel_calls=%d",
         mode_label,
         total_agents,
+        max_parallel_calls,
     )
-    initial_critiques: List[Dict[str, Any]] = []
-    initial_errors = 0
-    for i, agent in enumerate(reasoning_agents):
+
+    async def _run_initial_critique(agent: ReasoningAgent) -> Dict[str, Any]:
         agent_style = agent.style
         agent_logger = agent_loggers[agent_style]
-        status = "OK"
         root_logger.info(
             "event=critique phase=run round=initial agent=%s peer_review=%s",
             agent_style,
             peer_review,
         )
+        provider = _resolve_agent_provider(
+            config,
+            agent_class_name=type(agent).__name__,
+            agent_style=agent_style,
+        )
+        if provider:
+            root_logger.info(
+                "event=critique phase=provider_override round=initial agent=%s provider=%s",
+                agent_style,
+                provider,
+            )
         try:
-            # Pass peer_review flag and assigned points to agent's critique method
             agent_points = points_per_agent.get(type(agent).__name__, [])
-            result = agent.critique(content, config, agent_logger, peer_review=peer_review, assigned_points=agent_points)
-            initial_critiques.append(result)
+            agent_config = _build_agent_config(config, provider)
+            async with semaphore:
+                result = await asyncio.to_thread(
+                    agent.critique,
+                    content,
+                    agent_config,
+                    agent_logger,
+                    peer_review,
+                    agent_points,
+                )
+            root_logger.info(
+                "event=critique phase=complete round=initial agent=%s status=OK",
+                agent_style,
+            )
+            return result
         except Exception as e:
             root_logger.error(
                 "event=critique phase=run round=initial agent=%s peer_review=%s error=%s",
@@ -185,14 +256,17 @@ def run_critique_council(
                 exc_info=True,
             )
             agent_logger.error(f"Initial critique failed: {e}", exc_info=True)
-            initial_critiques.append({'agent_style': agent_style, 'critique_tree': {}, 'error': str(e)})
-            initial_errors += 1
-            status = f"ERROR ({type(e).__name__})"
-        root_logger.info(
-            "event=critique phase=complete round=initial agent=%s status=%s",
-            agent_style,
-            status,
-        )
+            root_logger.info(
+                "event=critique phase=complete round=initial agent=%s status=ERROR (%s)",
+                agent_style,
+                type(e).__name__,
+            )
+            return {'agent_style': agent_style, 'critique_tree': {}, 'error': str(e)}
+
+    initial_critiques = asyncio.run(
+        asyncio.gather(*[_run_initial_critique(agent) for agent in reasoning_agents])
+    )
+    initial_errors = sum(1 for critique in initial_critiques if "error" in critique)
     root_logger.info(
         "event=critique_round phase=complete round=initial mode=%s errors=%d",
         mode_label,
@@ -201,18 +275,35 @@ def run_critique_council(
 
     # 3. Self-Critique Round (Agents reflect on collective results)
     root_logger.info("event=critique_round phase=start round=self mode=%s", mode_label)
-    self_critique_feedback: List[Dict[str, Any]] = []
-    for agent, own_result in zip(reasoning_agents, initial_critiques):
+    async def _run_self_critique(agent: ReasoningAgent, own_result: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         agent_style = agent.style
         agent_logger = agent_loggers[agent_style]
         try:
             peer_critiques = [crit for crit in initial_critiques if crit is not own_result]
             if hasattr(agent.self_critique, 'mock'):
-                feedback = agent.self_critique.mock(agent, own_result, peer_critiques)
+                async with semaphore:
+                    feedback = await asyncio.to_thread(
+                        agent.self_critique.mock,
+                        agent,
+                        own_result,
+                        peer_critiques,
+                    )
             else:
-                feedback = agent.self_critique(own_result, peer_critiques, config, agent_logger)
-            if feedback:
-                self_critique_feedback.append(feedback)
+                provider = _resolve_agent_provider(
+                    config,
+                    agent_class_name=type(agent).__name__,
+                    agent_style=agent_style,
+                )
+                agent_config = _build_agent_config(config, provider)
+                async with semaphore:
+                    feedback = await asyncio.to_thread(
+                        agent.self_critique,
+                        own_result,
+                        peer_critiques,
+                        agent_config,
+                        agent_logger,
+                    )
+            return feedback
         except Exception as exc:
             root_logger.error(
                 "event=critique phase=self round=self agent=%s error=%s",
@@ -221,10 +312,19 @@ def run_critique_council(
                 exc_info=True,
             )
             agent_logger.error("Self-critique failed: %s", exc, exc_info=True)
-            self_critique_feedback.append({
-                'agent_style': agent_style,
-                'error': str(exc),
-            })
+            return {'agent_style': agent_style, 'error': str(exc)}
+
+    self_feedback_results = asyncio.run(
+        asyncio.gather(
+            *[
+                _run_self_critique(agent, own_result)
+                for agent, own_result in zip(reasoning_agents, initial_critiques)
+            ]
+        )
+    )
+    self_critique_feedback: List[Dict[str, Any]] = [
+        feedback for feedback in self_feedback_results if isinstance(feedback, dict)
+    ]
     root_logger.info("event=critique_round phase=complete round=self mode=%s", mode_label)
 
     if self_critique_feedback:

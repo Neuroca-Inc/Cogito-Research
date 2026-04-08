@@ -35,14 +35,14 @@ from ...application.user_settings.services import (
     UserSettingsService,
 )
 from ...latex.cli import handle_latex_output
-from ...pipeline_input import (
+from ...critique_module.pipeline_input import (
     EmptyPipelineInputError,
     InvalidPipelineInputError,
     PipelineInput,
     PipelineInputError,
     ensure_pipeline_input,
 )
-from ...scientific_review_formatter import format_scientific_peer_review
+from ...critique_module.scientific_review_formatter import format_scientific_peer_review
 from .directory_defaults import DirectoryInputDefaults
 from .interactive import InteractiveCli
 from .preflight import (

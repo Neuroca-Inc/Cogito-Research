@@ -14,14 +14,14 @@ from typing import Dict, Any, Optional, List, Tuple
 from src.latex.utils.windows_engine_finder import find_latex_engine_in_common_locations
 
 try:
-    from src.config_loader import config_loader
+    from src.critique_module.config_loader import config_loader
 except ImportError:  # pragma: no cover - fallback for ad-hoc execution contexts
     # Handle case when running from different directory
     import sys  # pragma: no cover
     import os.path  # pragma: no cover
 
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../')))  # pragma: no cover
-    from src.config_loader import config_loader  # pragma: no cover
+    from src.critique_module.config_loader import config_loader  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 

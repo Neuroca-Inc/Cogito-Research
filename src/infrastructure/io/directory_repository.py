@@ -2,7 +2,7 @@
 
 Purpose:
     Provide infrastructure implementations that aggregate directory trees into
-    :class:`~src.pipeline_input.PipelineInput` instances for critique pipelines
+    :class:`~src.critique_module.pipeline_input.PipelineInput` instances for critique pipelines
     while enforcing filtering, ordering, and truncation semantics defined by the
     application layer.
 External Dependencies:
@@ -28,7 +28,7 @@ from typing import Iterator, List, Optional, Sequence, Tuple
 
 from ...application.critique.ports import ContentRepository
 from ...application.critique.requests import DirectoryInputRequest
-from ...pipeline_input import (
+from ...critique_module.pipeline_input import (
     AggregatedContentMetadata,
     EmptyPipelineInputError,
     FileSegmentMetadata,

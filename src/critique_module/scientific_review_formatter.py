@@ -12,7 +12,7 @@ from copy import deepcopy
 from typing import Dict, Any, Optional, Tuple
 
 # Import provider factory for LLM clients
-from .providers import ApiKeyError, ProviderError, call_with_retry
+from ..providers import ApiKeyError, ProviderError, call_with_retry
 from .prompt_texts import (
     SCIENTIFIC_REVIEW_METHOD_REFERENCES_GUIDANCE,
     SCIENTIFIC_REVIEW_METHOD_SECTION_GUIDANCE,

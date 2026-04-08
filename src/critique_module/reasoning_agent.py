@@ -13,7 +13,7 @@ from typing import Dict, List, Any, Optional, Union
 # Import reasoning tree logic
 from .reasoning_tree import execute_reasoning_tree # Now synchronous
 # Import provider factory for LLM clients
-from .providers import call_with_retry
+from ..providers import call_with_retry
 from .reasoning_agent_self_critique import build_self_critique_adjustments
 from .prompt_texts import (
     CRITIQUE_ARISTOTLE_PROMPT,

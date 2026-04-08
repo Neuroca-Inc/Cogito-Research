@@ -12,13 +12,13 @@ from typing import Dict, Any, Optional, List, Union, Tuple
 
 # Import the global configuration loader
 try:
-    from src.config_loader import config_loader
+    from src.critique_module.config_loader import config_loader
 except ImportError:
     # Handle case when running from different directory
     import sys
     import os.path
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
-    from src.config_loader import config_loader
+    from src.critique_module.config_loader import config_loader
 
 from .formatter import format_as_latex
 

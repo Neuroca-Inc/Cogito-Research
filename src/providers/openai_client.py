@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 RESPONSE_API_MODEL_ALIASES = {"o1", "o1-mini", "o1-preview", "o3", "o3-mini"}
 REASONING_COMPLETION_PARAM_KEYWORDS = ("reasoning",)
-REASONING_COMPLETION_PARAM_PREFIXES = ("gpt-4.1", "gpt-5")
+REASONING_COMPLETION_PARAM_PREFIXES = ("gpt-",)
 
 
 def _model_uses_responses_api(normalised_model: str) -> bool:
@@ -165,7 +165,6 @@ def call_openai_with_retry(
         openai_config.get('model')
         or os.getenv('OPENAI_MODEL')
         or os.getenv('OPENAI_DEFAULT_MODEL')
-        or 'gpt-4o-mini'
     )
     api_key = openai_config.get('resolved_key') or os.getenv('OPENAI_API_KEY')
     
@@ -437,7 +436,9 @@ def run_openai_client(
         
         # Use provided values or get from config
         env_model = os.getenv('OPENAI_MODEL') or os.getenv('OPENAI_DEFAULT_MODEL')
-        model = model_name or config.get('model') or env_model or 'gpt-4o-mini'
+        model = model_name or config.get('model') or env_model
+        if not model:
+            raise ModelCallError("OpenAI model is not configured in config.json")
         max_tokens_to_use = max_tokens or config.get('max_tokens', 8192)
         temp_to_use = temperature if temperature is not None else config.get('temperature', 0.2)
         

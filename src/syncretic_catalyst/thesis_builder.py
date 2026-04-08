@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import time
 from pathlib import Path
@@ -20,6 +21,15 @@ from .infrastructure import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def _load_runtime_config() -> dict:
+    try:
+        with open("config.json", "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+            return payload if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+
 def build_thesis(
     concept: str,
     *,
@@ -33,6 +43,9 @@ def build_thesis(
     _LOGGER.info("Starting Syncretic Catalyst Thesis Builder")
 
     orchestrator = AIOrchestrator(model_name=model)
+    runtime_config = _load_runtime_config()
+    concurrency_cfg = runtime_config.get("concurrency", {}) if isinstance(runtime_config, dict) else {}
+    max_parallel_calls = int(concurrency_cfg.get("max_parallel_calls", 3)) if isinstance(concurrency_cfg, dict) else 3
     generator = OrchestratorContentGenerator(orchestrator)
     reference_service = ArxivReferenceService(
         cache_root=Path("storage"), force_fallback=force_fallback
@@ -46,6 +59,7 @@ def build_thesis(
         content_generator=generator,
         clock=clock,
         agent_profiles=DEFAULT_AGENT_PROFILES,
+        max_parallel_calls=max_parallel_calls,
     )
 
     start = time.time()

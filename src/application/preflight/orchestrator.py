@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Mapping, Optional
 
 from ...domain.preflight import ExtractionResult, QueryPlan
-from ...pipeline_input import PipelineInput
+from ...critique_module.pipeline_input import PipelineInput
 from .services import ExtractionService, QueryBuildingService
 
 

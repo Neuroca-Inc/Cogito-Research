@@ -24,7 +24,7 @@ from ..user_settings.services import UserSettingsService
 from .configuration import ModuleConfigBuilder
 from .ports import ContentRepositoryFactory, CritiqueGateway
 from .requests import DirectoryInputRequest, FileInputRequest, LiteralTextInputRequest
-from ...pipeline_input import InvalidPipelineInputError, PipelineInput
+from ...critique_module.pipeline_input import InvalidPipelineInputError, PipelineInput
 from ..preflight.orchestrator import (
     PreflightOptions,
     PreflightOrchestrator,
